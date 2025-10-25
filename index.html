@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generatore EAN-13 - Horecarte Export</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body style="background-color: #07014a; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+    
+    <!-- Header -->
+    <div style="background-color: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.2);">
+        <div style="max-width: 80rem; margin: 0 auto; padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+            <img src="https://merkador.it/Banner/Logo%20Horecarte%20Export%20Bianco-2.png" alt="Horecarte Export" style="height: 40px;">
+            <h1 style="font-size: 1.5rem; font-weight: 600; color: white; margin: 0;">Generatore EAN-13</h1>
+        </div>
+    </div>
+
+    <!-- Container -->
+    <div id="app" style="max-width: 80rem; margin: 0 auto; padding: 2rem 1.5rem;">
+        
+        <!-- Input Manuale -->
+        <div style="background: white; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <input 
+                    type="text" 
+                    id="manualCode" 
+                    placeholder="Inserisci codice interno"
+                    style="flex: 1; padding: 0.625rem 1rem; background: #f3f4f6; border: none; border-radius: 0.5rem; font-size: 1rem;"
+                >
+                <button 
+                    onclick="addManualCode()" 
+                    style="padding: 0.625rem 1.25rem; background: #2563eb; color: white; border: none; border-radius: 0.5rem; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 0.5rem;"
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Genera
+                </button>
+            </div>
+        </div>
+
+        <!-- Upload e Export -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+            
+            <!-- Upload Excel -->
+            <label style="background: white; border-radius: 1rem; padding: 1.5rem; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center;">
+                <div style="width: 48px; height: 48px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                </div>
+                <p style="font-size: 0.875rem; font-weight: 500; color: #1f2937; margin: 0 0 0.25rem;">Carica Excel</p>
+                <p style="font-size: 0.75rem; color: #6b7280; margin: 0;">XLS, XLSX</p>
+                <input type="file" id="fileInput" accept=".xlsx,.xls" style="display: none;" onchange="handleFileUpload(event)">
+            </label>
+
+            <!-- Export -->
+            <div style="background: white; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center;">
+                <div style="width: 48px; height: 48px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </div>
+                <p style="font-size: 0.875rem; font-weight: 500; color: #1f2937; margin: 0 0 0.75rem;">Esporta</p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button onclick="downloadExcel()" style="flex: 1; padding: 0.375rem 0.75rem; font-size: 0.75rem; background: #f3f4f6; border: none; border-radius: 0.5rem; cursor: pointer;">Excel</button>
+                    <button onclick="downloadAllBarcodes()" style="flex: 1; padding: 0.375rem 0.75rem; font-size: 0.75rem; background: #f3f4f6; border: none; border-radius: 0.5rem; cursor: pointer;">SVG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista Prodotti -->
+        <div id="productsList"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" style="background: white; border-radius: 1rem; padding: 3rem; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <div style="width: 64px; height: 64px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+            </div>
+            <p style="color: #9ca3af; margin: 0;">Nessun codice generato</p>
+            <p style="font-size: 0.875rem; color: #9ca3af; margin: 0.25rem 0 0;">Inserisci un codice o carica un file Excel</p>
+        </div>
+
+        <!-- Footer -->
+        <div style="margin-top: 2rem; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.2); padding: 1rem;">
+            <p style="font-size: 0.75rem; color: rgba(255,255,255,0.7); line-height: 1.5; margin: 0;">
+                I codici EAN utilizzano il prefisso "200" per uso interno. Per la vendita al dettaglio è necessario registrarsi a GS1.
+            </p>
+        </div>
+
+        <div style="margin-top: 1rem; text-align: center;">
+            <p style="font-size: 0.75rem; color: rgba(255,255,255,0.5); margin: 0;">
+                Developed by Horecarte Export Solutions - Versione 1.01
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let products = [];
+
+        function calculateCheckDigit(code12) {
+            let sum = 0;
+            for (let i = 0; i < 12; i++) {
+                sum += parseInt(code12[i]) * (i % 2 === 0 ? 1 : 3);
+            }
+            return ((10 - (sum % 10)) % 10).toString();
+        }
+
+        function generateEAN13(internalCode, prefix = "200") {
+            const codeStr = String(internalCode).replace(/\D/g, '');
+            const productCode = codeStr.padStart(9, '0');
+            const base12 = (prefix + productCode).slice(0, 12);
+            const checkDigit = calculateCheckDigit(base12);
+            return base12 + checkDigit;
+        }
+
+        function generateBarcodeSVG(ean) {
+            const patterns = {
+                'L': ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'],
+                'G': ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'],
+                'R': ['1110010', '1100110', '1101100', '1000010', '1011100', '1001110', '1010000', '1000100', '1001000', '1110100']
+            };
+            
+            const firstDigit = parseInt(ean[0]);
+            const leftPattern = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][firstDigit];
+            
+            let bars = '101';
+            
+            for (let i = 1; i <= 6; i++) {
+                const digit = parseInt(ean[i]);
+                const pattern = leftPattern[i-1];
+                bars += patterns[pattern][digit];
+            }
+            
+            bars += '01010';
+            
+            for (let i = 7; i <= 12; i++) {
+                const digit = parseInt(ean[i]);
+                bars += patterns['R'][digit];
+            }
+            
+            bars += '101';
+
+            const width = 280;
+            const height = 100;
+            const barWidth = width / bars.length;
+            
+            let svg = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`;
+            svg += `<rect width="${width}" height="${height}" fill="white" rx="4"/>`;
+            
+            for (let i = 0; i < bars.length; i++) {
+                if (bars[i] === '1') {
+                    svg += `<rect x="${i * barWidth}" y="8" width="${barWidth}" height="65" fill="black"/>`;
+                }
+            }
+            
+            svg += `<text x="${width/2}" y="90" text-anchor="middle" font-family="system-ui" font-size="12" fill="#1d1d1f">${ean}</text>`;
+            svg += '</svg>';
+            
+            return svg;
+        }
+
+        function addManualCode() {
+            const input = document.getElementById('manualCode');
+            const code = input.value.trim();
+            if (!code) return;
+
+            const ean13 = generateEAN13(code);
+            const barcodeSVG = generateBarcodeSVG(ean13);
+            
+            products.unshift({
+                id: Date.now(),
+                internalCode: code,
+                ean13,
+                barcodeSVG
+            });
+
+            input.value = '';
+            renderProducts();
+        }
+
+        function removeProduct(id) {
+            products = products.filter(p => p.id !== id);
+            renderProducts();
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+                jsonData.forEach(row => {
+                    const internalCode = row['Codice Interno'] || row['codice_interno'] || row['Codice'] || Object.values(row)[0];
+                    const ean13 = generateEAN13(internalCode);
+                    const barcodeSVG = generateBarcodeSVG(ean13);
+                    
+                    products.push({
+                        id: Date.now() + Math.random(),
+                        internalCode: String(internalCode),
+                        ean13,
+                        barcodeSVG
+                    });
+                });
+
+                renderProducts();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function downloadExcel() {
+            if (products.length === 0) return;
+
+            const data = products.map(p => ({
+                'Codice Interno': p.internalCode,
+                'EAN-13': p.ean13
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Codici EAN");
+            XLSX.writeFile(wb, "codici_ean13.xlsx");
+        }
+
+        function downloadBarcode(product) {
+            const blob = new Blob([product.barcodeSVG], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `EAN_${product.ean13}.svg`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadAllBarcodes() {
+            products.forEach((product, index) => {
+                setTimeout(() => downloadBarcode(product), index * 200);
+            });
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('productsList');
+            const emptyState = document.getElementById('emptyState');
+
+            if (products.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            
+            let html = `<div style="margin-bottom: 0.5rem; padding: 0 0.5rem;">
+                <p style="font-size: 0.875rem; color: rgba(255,255,255,0.7);">${products.length} ${products.length === 1 ? 'prodotto' : 'prodotti'}</p>
+            </div>`;
+
+            html += '<div style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 500px; overflow-y: auto;">';
+
+            products.forEach(product => {
+                html += `
+                    <div style="background: white; border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;">
+                            <div style="display: flex; align-items: center; gap: 1.5rem; flex: 1;">
+                                <div>
+                                    <p style="font-size: 0.75rem; color: #9ca3af; margin: 0 0 0.25rem;">Codice Interno</p>
+                                    <p style="font-family: monospace; font-size: 1.125rem; font-weight: 600; color: #1f2937; margin: 0;">${product.internalCode}</p>
+                                </div>
+                                <div>
+                                    <p style="font-size: 0.75rem; color: #9ca3af; margin: 0 0 0.25rem;">EAN-13</p>
+                                    <p style="font-family: monospace; font-size: 1.125rem; font-weight: 600; color: #2563eb; margin: 0;">${product.ean13}</p>
+                                </div>
+                                <div style="flex: 1; display: flex; justify-content: center;">
+                                    ${product.barcodeSVG}
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <button onclick="downloadBarcode(products.find(p => p.id === ${product.id}))" style="padding: 0.375rem 0.75rem; font-size: 0.75rem; background: #f3f4f6; border: none; border-radius: 0.5rem; cursor: pointer;">SVG</button>
+                                <button onclick="removeProduct(${product.id})" style="padding: 0.375rem; background: transparent; border: none; color: #9ca3af; cursor: pointer;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Allow Enter key to add code
+        document.getElementById('manualCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addManualCode();
+            }
+        });
+
+        // Initial render
+        renderProducts();
+    </script>
+</body>
+</html>
